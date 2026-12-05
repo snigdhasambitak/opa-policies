@@ -1,0 +1,36 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: repo-is-openpolicyagent
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  variables:
+    - name: containers
+      expression: >-
+        (has(object.spec.containers) ? object.spec.containers : []) +
+        (has(object.spec.initContainers) ? object.spec.initContainers : []) +
+        (has(object.spec.ephemeralContainers) ? object.spec.ephemeralContainers : [])
+    - name: invalid
+      expression: >-
+        variables.containers.filter(c, !c.image.startsWith('openpolicyagent/')).map(c, c.name + ' <' + c.image + '>')
+  validations:
+    - expression: "size(variables.invalid) == 0"
+      messageExpression: "'Invalid image repo, allowed repos are [openpolicyagent/]: ' + variables.invalid.join(', ')"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: repo-is-openpolicyagent
+spec:
+  policyName: repo-is-openpolicyagent
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: apps
