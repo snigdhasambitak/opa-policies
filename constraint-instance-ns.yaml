@@ -8,6 +8,6 @@ spec:
       - apiGroups: [""]
         kinds: ["Namespace"]
   parameters:
-    message: "All namespaces must have an `team` label"
+    message: "All namespaces must have a `team` label"
     labels:
       - key: team
