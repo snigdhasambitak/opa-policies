@@ -8,7 +8,7 @@ Gatekeeper constraint templates and Kubernetes ValidatingAdmissionPolicy equival
 | --- | --- |
 | `constraint-template-*.yaml` | Gatekeeper ConstraintTemplates with Rego v1 code |
 | `constraint-instance-*.yaml`, `constraint-allowed-repo.yaml` | Gatekeeper constraints that use the templates |
-| `example_*.yaml`, `test-ns.yaml` | Objects to try against the policies |
+| `example_*.yaml`, `apps-ns.yaml`, `test-ns.yaml` | Objects to try against the policies |
 | `vap/` | ValidatingAdmissionPolicy and binding equivalents of the constraints |
 | `policy.rego` | Terraform plan policy for allowed IAM instance profiles |
 | `infra-policies/` | Terraform plan policy for mandatory tags |
@@ -51,14 +51,13 @@ kubectl apply -f example_disallowed_pod.yaml
 
 ## Allowed repos
 
-The constraint only matches pods in the `apps` namespace, so create it first and apply the examples there.
+The constraint only matches pods in the `apps` namespace, so create it first and apply the examples there. `apps-ns.yaml` carries the `team` label, so the required labels policy lets it through.
 
 ```sh
 kubectl apply -f constraint-template-repos.yaml
 kubectl apply -f constraint-allowed-repo.yaml
 
-kubectl create namespace apps
-kubectl label namespace apps team=syseng
+kubectl apply -f apps-ns.yaml
 
 kubectl apply -n apps -f example_allowed_repo.yaml
 kubectl apply -n apps -f example_disallowed_repo.yaml
@@ -69,8 +68,12 @@ kubectl apply -n apps -f example_disallowed_repo.yaml
 Kubernetes 1.30 and later can enforce the same rules natively with ValidatingAdmissionPolicy and CEL. The `vap/` folder holds one policy and binding per Gatekeeper constraint, with the same names.
 
 ```sh
-kubectl apply -f vap/
+kubectl apply -f vap/vap-required-labels-ns.yaml
+kubectl apply -f vap/vap-privileged.yaml
+kubectl apply -f vap/vap-allowed-repo.yaml
 ```
+
+`vap/vap-required-labels-pod.yaml` is the equivalent of `constraint-instance-pod.yaml`. It requires an `env` label on every pod, so the example pods above are denied while it is applied.
 
 | | Gatekeeper | ValidatingAdmissionPolicy |
 | --- | --- | --- |
